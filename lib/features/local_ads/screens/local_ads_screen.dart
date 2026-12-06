@@ -4,8 +4,11 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/route_names.dart';
 import '../../../shared/widgets/local_navigation_bar.dart';
 import '../../../shared/widgets/app_search_field.dart';
+import '../../auth/models/auth_state.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../localjobs/models/localjobs_models.dart';
 import '../../localjobs/providers/localjobs_providers.dart';
+import '../../localjobs/models/localjobs_requests.dart';
 import '../../localjobs/data/localjobs_repository.dart';
 import '../../local_discovery/widgets/location_picker.dart';
 import '../../local_discovery/models/local_job.dart';
@@ -14,7 +17,9 @@ import '../models/local_ad.dart';
 import '../widgets/local_ad_card.dart';
 
 class LocalAdsScreen extends ConsumerStatefulWidget {
-  const LocalAdsScreen({super.key});
+  final bool initiallyShowMyAds;
+
+  const LocalAdsScreen({super.key, this.initiallyShowMyAds = false});
   @override
   ConsumerState<LocalAdsScreen> createState() => _LocalAdsScreenState();
 }
@@ -25,6 +30,22 @@ class _LocalAdsScreenState extends ConsumerState<LocalAdsScreen> {
   double? _radiusKm = 5;
   String _area = '';
   bool _showMyAds = false;
+  String? _changingAdId;
+
+  @override
+  void initState() {
+    super.initState();
+    _showMyAds = widget.initiallyShowMyAds;
+  }
+
+  @override
+  void didUpdateWidget(covariant LocalAdsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initiallyShowMyAds != widget.initiallyShowMyAds) {
+      _showMyAds = widget.initiallyShowMyAds;
+    }
+  }
+
   @override
   void dispose() {
     _query.dispose();
@@ -42,6 +63,8 @@ class _LocalAdsScreenState extends ConsumerState<LocalAdsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = ref.watch(authStateProvider);
+    final currentUserId = auth is Authenticated ? auth.user.id : null;
     final categories =
         ref.watch(adCategoriesProvider).asData?.value ?? const <LookupItem>[];
     final citiesAsync = ref.watch(citiesProvider);
@@ -71,16 +94,17 @@ class _LocalAdsScreenState extends ConsumerState<LocalAdsScreen> {
       appBar: AppBar(
         title: Text(_showMyAds ? 'My Ads' : 'Local Classifieds'),
         actions: [
-          IconButton(
-            tooltip: _showMyAds ? 'Browse ads' : 'My ads',
-            onPressed: () => setState(() {
-              _showMyAds = !_showMyAds;
-              if (_showMyAds) ref.invalidate(myAdsProvider);
-            }),
-            icon: Icon(
-              _showMyAds ? Icons.campaign_outlined : Icons.person_outline,
+          if (auth is Authenticated)
+            IconButton(
+              tooltip: _showMyAds ? 'Browse ads' : 'My ads',
+              onPressed: () => setState(() {
+                _showMyAds = !_showMyAds;
+                if (_showMyAds) ref.invalidate(myAdsProvider);
+              }),
+              icon: Icon(
+                _showMyAds ? Icons.campaign_outlined : Icons.person_outline,
+              ),
             ),
-          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -316,13 +340,19 @@ class _LocalAdsScreenState extends ConsumerState<LocalAdsScreen> {
                         padding: const EdgeInsets.only(top: 8),
                         child: LocalAdCard(
                           ad: item,
+                          showStatus: _showMyAds,
+                          isBusy: _changingAdId == item.id,
                           onView: () => context.pushNamed(
                             RouteNames.classifiedDetails,
                             pathParameters: {'id': item.id},
                             extra: ads.firstWhere((ad) => ad.id == item.id),
                           ),
-                          onContact: () => _contactUnavailable(context),
-                          onEdit: _showMyAds
+                          onContact: () => context.pushNamed(
+                            RouteNames.classifiedDetails,
+                            pathParameters: {'id': item.id},
+                            extra: ads.firstWhere((ad) => ad.id == item.id),
+                          ),
+                          onEdit: _showMyAds && item.ownerId == currentUserId
                               ? () => context.pushNamed(
                                   RouteNames.localAdEdit,
                                   pathParameters: {'id': item.id},
@@ -331,8 +361,25 @@ class _LocalAdsScreenState extends ConsumerState<LocalAdsScreen> {
                                   ),
                                 )
                               : null,
-                          onDeactivate: _showMyAds && item.isActive
-                              ? () => _deactivate(context, item.id)
+                          onDeactivate:
+                              _showMyAds &&
+                                  item.ownerId == currentUserId &&
+                                  item.isActive
+                              ? () => _changeStatus(
+                                  context,
+                                  ads.firstWhere((ad) => ad.id == item.id),
+                                  activate: false,
+                                )
+                              : null,
+                          onReactivate:
+                              _showMyAds &&
+                                  item.ownerId == currentUserId &&
+                                  !item.isActive
+                              ? () => _changeStatus(
+                                  context,
+                                  ads.firstWhere((ad) => ad.id == item.id),
+                                  activate: true,
+                                )
                               : null,
                         ),
                       ),
@@ -404,26 +451,77 @@ class _LocalAdsScreenState extends ConsumerState<LocalAdsScreen> {
           ],
         ),
       );
-  Future<void> _deactivate(BuildContext context, String id) async {
+  Future<void> _changeStatus(
+    BuildContext context,
+    ClassifiedAd ad, {
+    required bool activate,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          activate
+              ? 'Reactivate this advertisement?'
+              : 'Deactivate this advertisement?',
+        ),
+        content: Text(
+          activate
+              ? 'This advertisement will appear in public listings again.'
+              : 'This advertisement will be removed from public listings.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(activate ? 'Reactivate' : 'Deactivate'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    setState(() => _changingAdId = ad.id);
     try {
-      await ref.read(localJobsRepositoryProvider).deactivateAd(id);
+      final repository = ref.read(localJobsRepositoryProvider);
+      if (activate) {
+        await repository.updateAd(
+          ad.id,
+          AdWriteRequest.fromAd(ad, isActive: true),
+        );
+      } else {
+        await repository.deactivateAd(ad.id);
+      }
       ref.invalidate(myAdsProvider);
       ref.invalidate(localAdsFeedProvider);
-    } catch (_) {
+      ref.invalidate(adDetailsProvider(ad.id));
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not deactivate this ad. Please try again.'),
+          SnackBar(
+            content: Text(
+              activate
+                  ? 'Advertisement reactivated.'
+                  : 'Advertisement deactivated.',
+            ),
           ),
         );
       }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              activate
+                  ? 'Could not reactivate this advertisement. Please try again.'
+                  : 'Could not deactivate this advertisement. Please try again.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _changingAdId = null);
     }
   }
-
-  void _contactUnavailable(BuildContext context) =>
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Contact details are not available for ads yet.'),
-        ),
-      );
 }

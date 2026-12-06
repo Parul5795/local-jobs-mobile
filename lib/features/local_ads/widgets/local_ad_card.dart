@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../models/local_ad.dart';
+import '../../jobs/widgets/job_status_badge.dart';
 
 class LocalAdCard extends StatelessWidget {
   final LocalAd ad;
   final VoidCallback onView, onContact;
-  final VoidCallback? onEdit, onDeactivate;
+  final VoidCallback? onEdit, onDeactivate, onReactivate;
+  final bool showStatus, isBusy;
   const LocalAdCard({
     super.key,
     required this.ad,
@@ -14,6 +16,9 @@ class LocalAdCard extends StatelessWidget {
     required this.onContact,
     this.onEdit,
     this.onDeactivate,
+    this.onReactivate,
+    this.showStatus = false,
+    this.isBusy = false,
   });
   @override
   Widget build(BuildContext context) {
@@ -45,11 +50,18 @@ class LocalAdCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
               ],
-              Text(
-                ad.publisher,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      ad.publisher,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (showStatus) JobStatusBadge(isActive: ad.isActive),
+                ],
               ),
               const SizedBox(height: 5),
               Text(
@@ -96,15 +108,31 @@ class LocalAdCard extends StatelessWidget {
                   ),
                   if (onEdit != null)
                     TextButton.icon(
-                      onPressed: onEdit,
+                      onPressed: isBusy ? null : onEdit,
                       icon: const Icon(Icons.edit_outlined, size: 16),
                       label: const Text('Edit'),
                     ),
                   if (onDeactivate != null)
                     TextButton.icon(
-                      onPressed: onDeactivate,
-                      icon: const Icon(Icons.visibility_off_outlined, size: 16),
+                      onPressed: isBusy ? null : onDeactivate,
+                      icon: isBusy
+                          ? const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.visibility_off_outlined, size: 16),
                       label: const Text('Deactivate'),
+                    ),
+                  if (onReactivate != null)
+                    TextButton.icon(
+                      onPressed: isBusy ? null : onReactivate,
+                      icon: isBusy
+                          ? const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.visibility_outlined, size: 16),
+                      label: const Text('Reactivate'),
                     ),
                 ],
               ),

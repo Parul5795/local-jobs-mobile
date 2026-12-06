@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/local_navigation_bar.dart';
+import '../../../app/router/route_names.dart';
 import '../../auth/models/auth_state.dart';
 import '../../auth/models/user_model.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -26,6 +27,7 @@ class ProfileScreen extends ConsumerWidget {
     final account =
         accountState.asData?.value ??
         (auth is Authenticated ? auth.user : null);
+    final isEmployer = auth is Authenticated && auth.user.role == 'Employer';
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profile'),
@@ -63,6 +65,10 @@ class ProfileScreen extends ConsumerWidget {
                     context.pushNamed(EditAccountScreen.routeName),
                 onRetryAccount: () =>
                     ref.read(userAccountProvider.notifier).load(),
+                isEmployer: isEmployer,
+                onMyJobs: () => context.pushNamed(RouteNames.myJobs),
+                onMyAds: () =>
+                    context.pushNamed(RouteNames.localAds, extra: true),
               )
             : _ProfileContent(
                 profile: user,
@@ -72,6 +78,10 @@ class ProfileScreen extends ConsumerWidget {
                     context.pushNamed(EditAccountScreen.routeName),
                 onRetryAccount: () =>
                     ref.read(userAccountProvider.notifier).load(),
+                isEmployer: isEmployer,
+                onMyJobs: () => context.pushNamed(RouteNames.myJobs),
+                onMyAds: () =>
+                    context.pushNamed(RouteNames.localAds, extra: true),
               ),
       ),
     );
@@ -106,12 +116,17 @@ class _FirstTimeWorkerProfile extends StatelessWidget {
   final VoidCallback onCreate;
   final VoidCallback onEditAccount;
   final VoidCallback onRetryAccount;
+  final bool isEmployer;
+  final VoidCallback onMyJobs, onMyAds;
   const _FirstTimeWorkerProfile({
     required this.account,
     required this.accountHasError,
     required this.onCreate,
     required this.onEditAccount,
     required this.onRetryAccount,
+    required this.isEmployer,
+    required this.onMyJobs,
+    required this.onMyAds,
   });
 
   @override
@@ -132,6 +147,12 @@ class _FirstTimeWorkerProfile extends StatelessWidget {
               fullWidth: false,
               onPressed: onCreate,
             ),
+          ),
+          const SizedBox(height: 16),
+          _MyPostsCard(
+            isEmployer: isEmployer,
+            onMyJobs: onMyJobs,
+            onMyAds: onMyAds,
           ),
           if (account != null) ...[
             const SizedBox(height: 16),
@@ -154,12 +175,17 @@ class _ProfileContent extends StatelessWidget {
   final bool accountHasError;
   final VoidCallback onEditAccount;
   final VoidCallback onRetryAccount;
+  final bool isEmployer;
+  final VoidCallback onMyJobs, onMyAds;
   const _ProfileContent({
     required this.profile,
     required this.account,
     required this.accountHasError,
     required this.onEditAccount,
     required this.onRetryAccount,
+    required this.isEmployer,
+    required this.onMyJobs,
+    required this.onMyAds,
   });
 
   @override
@@ -237,6 +263,12 @@ class _ProfileContent extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
+            const SizedBox(height: 16),
+            _MyPostsCard(
+              isEmployer: isEmployer,
+              onMyJobs: onMyJobs,
+              onMyAds: onMyAds,
             ),
             const SizedBox(height: 16),
             if (account != null)
@@ -322,6 +354,78 @@ class _ProfileContent extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _MyPostsCard extends StatelessWidget {
+  final bool isEmployer;
+  final VoidCallback onMyJobs, onMyAds;
+
+  const _MyPostsCard({
+    required this.isEmployer,
+    required this.onMyJobs,
+    required this.onMyAds,
+  });
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Text(
+            'My Posts',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        if (isEmployer) ...[
+          _MyPostsTile(
+            icon: Icons.work_outline,
+            title: 'My Posted Jobs',
+            subtitle: 'Manage your job listings',
+            onTap: onMyJobs,
+          ),
+          const Divider(height: 1, indent: 72),
+        ],
+        _MyPostsTile(
+          icon: Icons.campaign_outlined,
+          title: 'My Posted Ads',
+          subtitle: 'Manage your advertisements',
+          onTap: onMyAds,
+        ),
+        const SizedBox(height: 4),
+      ],
+    ),
+  );
+}
+
+class _MyPostsTile extends StatelessWidget {
+  final IconData icon;
+  final String title, subtitle;
+  final VoidCallback onTap;
+
+  const _MyPostsTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ListTile(
+      leading: CircleAvatar(
+        backgroundColor: colors.primaryContainer,
+        foregroundColor: colors.primary,
+        child: Icon(icon),
+      ),
+      title: Text(title),
+      subtitle: Text(subtitle),
+      trailing: Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+      onTap: onTap,
     );
   }
 }

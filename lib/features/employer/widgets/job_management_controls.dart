@@ -140,6 +140,10 @@ class _JobManagementControlsState extends ConsumerState<JobManagementControls> {
             experienceRequirement: job.experienceRequirement,
             paymentPeriod: job.paymentPeriod,
             startDate: clearExpiredStartDate ? null : job.startDate,
+            contactPersonName: job.contactPersonName,
+            contactMobileNumber: job.contactMobileNumber ?? '',
+            allowPhoneCall: job.allowPhoneCall,
+            allowWhatsApp: job.allowWhatsApp,
             isActive: true,
           ),
         );
@@ -204,4 +208,8 @@ JobPost _withActiveState(JobPost job, bool isActive) => JobPost(
   startDate: job.startDate,
   status: isActive ? 'Active' : 'Inactive',
   area: job.area,
+  contactPersonName: job.contactPersonName,
+  contactMobileNumber: job.contactMobileNumber,
+  allowPhoneCall: job.allowPhoneCall,
+  allowWhatsApp: job.allowWhatsApp,
 );

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/network/api_exceptions.dart';
 import '../../../shared/widgets/app_text_field.dart';
+import '../../contacts/contact_details_section.dart';
 import '../../localjobs/models/localjobs_models.dart';
 import '../../localjobs/models/localjobs_requests.dart';
 import '../../localjobs/data/localjobs_repository.dart';
@@ -23,9 +24,12 @@ class _CreateLocalAdScreenState extends ConsumerState<CreateLocalAdScreen> {
       _description = TextEditingController(),
       _area = TextEditingController(),
       _price = TextEditingController(),
-      _images = TextEditingController();
+      _images = TextEditingController(),
+      _contactPersonName = TextEditingController(),
+      _contactMobileNumber = TextEditingController();
   int? _categoryId, _cityId;
   bool _isActive = true, _saving = false, _loadingExisting = false;
+  bool _allowPhoneCall = false, _allowWhatsApp = false;
   @override
   void initState() {
     super.initState();
@@ -39,6 +43,8 @@ class _CreateLocalAdScreenState extends ConsumerState<CreateLocalAdScreen> {
     _area.dispose();
     _price.dispose();
     _images.dispose();
+    _contactPersonName.dispose();
+    _contactMobileNumber.dispose();
     super.dispose();
   }
 
@@ -48,14 +54,21 @@ class _CreateLocalAdScreenState extends ConsumerState<CreateLocalAdScreen> {
       final ad =
           widget.initialAd ??
           await ref.read(localJobsRepositoryProvider).getAd(widget.adId!);
-      _title.text = ad.title;
-      _description.text = ad.description;
-      _area.text = ad.area ?? '';
-      _price.text = ad.price?.toString() ?? '';
-      _images.text = ad.imageUrls.join(', ');
-      _categoryId = ad.categoryId;
-      _cityId = ad.cityId;
-      _isActive = ad.isActive;
+      final savedAd = ad.contactMobileNumber?.isNotEmpty == true
+          ? ad
+          : await ref.read(localJobsRepositoryProvider).getAd(widget.adId!);
+      _title.text = savedAd.title;
+      _description.text = savedAd.description;
+      _contactPersonName.text = savedAd.contactPersonName;
+      _contactMobileNumber.text = savedAd.contactMobileNumber ?? '';
+      _allowPhoneCall = savedAd.allowPhoneCall;
+      _allowWhatsApp = savedAd.allowWhatsApp;
+      _area.text = savedAd.area ?? '';
+      _price.text = savedAd.price?.toString() ?? '';
+      _images.text = savedAd.imageUrls.join(', ');
+      _categoryId = savedAd.categoryId;
+      _cityId = savedAd.cityId;
+      _isActive = savedAd.isActive;
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -171,9 +184,15 @@ class _CreateLocalAdScreenState extends ConsumerState<CreateLocalAdScreen> {
                         hint: 'https://…',
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        'Ads do not currently support phone contact details or file uploads.',
-                        style: Theme.of(context).textTheme.bodySmall,
+                      ContactDetailsSection(
+                        nameController: _contactPersonName,
+                        mobileController: _contactMobileNumber,
+                        allowPhoneCall: _allowPhoneCall,
+                        allowWhatsApp: _allowWhatsApp,
+                        onPhoneCallChanged: (value) =>
+                            setState(() => _allowPhoneCall = value),
+                        onWhatsAppChanged: (value) =>
+                            setState(() => _allowWhatsApp = value),
                       ),
                       const SizedBox(height: 24),
                       FilledButton(
@@ -203,6 +222,7 @@ class _CreateLocalAdScreenState extends ConsumerState<CreateLocalAdScreen> {
   String? _required(String? value) =>
       value == null || value.trim().isEmpty ? 'This field is required' : null;
   Future<void> _submit() async {
+    if (_saving) return;
     if (!_formKey.currentState!.validate() ||
         _categoryId == null ||
         _cityId == null) {
@@ -226,13 +246,17 @@ class _CreateLocalAdScreenState extends ConsumerState<CreateLocalAdScreen> {
         area: _area.text,
         imageUrls: imageUrls,
         isActive: widget.adId == null ? null : _isActive,
+        contactPersonName: _contactPersonName.text,
+        contactMobileNumber: _contactMobileNumber.text,
+        allowPhoneCall: _allowPhoneCall,
+        allowWhatsApp: _allowWhatsApp,
       );
+      final repository = ref.read(localJobsRepositoryProvider);
+      final ClassifiedAd savedAd;
       if (widget.adId == null) {
-        await ref.read(localJobsRepositoryProvider).createAd(request);
+        savedAd = await repository.createAd(request);
       } else {
-        await ref
-            .read(localJobsRepositoryProvider)
-            .updateAd(widget.adId!, request);
+        savedAd = await repository.updateAd(widget.adId!, request);
       }
       ref.invalidate(myAdsProvider);
       ref.invalidate(localAdsFeedProvider);
@@ -247,7 +271,7 @@ class _CreateLocalAdScreenState extends ConsumerState<CreateLocalAdScreen> {
             ),
           ),
         );
-        context.pop();
+        context.pop(savedAd);
       }
     } catch (error) {
       if (mounted) {

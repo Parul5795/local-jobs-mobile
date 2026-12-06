@@ -43,6 +43,9 @@ void main() {
         experienceRequirement: 'Any',
         paymentPeriod: 'Monthly',
         salary: 20000,
+        contactPersonName: 'Asha',
+        contactMobileNumber: '9876543210',
+        allowPhoneCall: true,
       );
 
       await service.createJob(request);
@@ -59,6 +62,9 @@ void main() {
           paymentPeriod: 'Monthly',
           salary: 20000,
           isActive: true,
+          contactPersonName: 'Asha',
+          contactMobileNumber: '9876543210',
+          allowPhoneCall: true,
         ),
       );
       await service.deactivateJob('job-1');
@@ -75,6 +81,10 @@ void main() {
       expect(body['title'], 'Driver needed');
       expect(body['categoryId'], 3);
       expect(body['cityId'], 4);
+      expect(body['contactPersonName'], 'Asha');
+      expect(body['contactMobileNumber'], '9876543210');
+      expect(body['allowPhoneCall'], isTrue);
+      expect(body['allowWhatsApp'], isFalse);
       expect(body.containsKey('userId'), isFalse);
       expect(body.containsKey('employerId'), isFalse);
       expect(ownJobs.items.single.id, 'job-1');
@@ -102,4 +112,8 @@ final _jobJson = <String, dynamic>{
   'paymentPeriod': 'Monthly',
   'startDate': null,
   'status': 'Active',
+  'contactPersonName': 'Asha',
+  'contactMobileNumber': '9876543210',
+  'allowPhoneCall': true,
+  'allowWhatsApp': false,
 };

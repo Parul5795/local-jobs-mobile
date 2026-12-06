@@ -26,9 +26,17 @@ class FakeLocalJobsRepository extends LocalJobsRepository {
     paymentPeriod: 'Monthly',
     startDate: null,
     status: 'Active',
+    contactPersonName: 'Asha',
+    contactMobileNumber: '9876543210',
+    allowPhoneCall: true,
+    allowWhatsApp: true,
   );
   final List<JobPost> ownJobs = [];
+  final List<ClassifiedAd> ownAds = [];
+  final List<ClassifiedAd> publicAds = [];
   JobWriteRequest? lastJobUpdateRequest;
+  AdWriteRequest? lastAdUpdateRequest;
+  String? lastUpdatedAdId, lastDeactivatedAdId;
   final worker = WorkerProfile(
     userId: 'worker-1',
     name: 'Rajesh Kumar',
@@ -131,6 +139,10 @@ class FakeLocalJobsRepository extends LocalJobsRepository {
       startDate: request.startDate,
       status: request.isActive == true ? 'Active' : 'Inactive',
       area: request.area,
+      contactPersonName: request.contactPersonName,
+      contactMobileNumber: request.contactMobileNumber,
+      allowPhoneCall: request.allowPhoneCall,
+      allowWhatsApp: request.allowWhatsApp,
     );
     if (job.id == id) job = updated;
     final index = ownJobs.indexWhere((item) => item.id == id);
@@ -183,23 +195,89 @@ class FakeLocalJobsRepository extends LocalJobsRepository {
     String? keyword,
     int page = 1,
     int pageSize = 20,
-  }) async => PagedResult(
-    items: const [],
-    page: page,
-    pageSize: pageSize,
-    totalCount: 0,
-    totalPages: 0,
-  );
+  }) async {
+    final results = publicAds.where((ad) => ad.isActive).where((ad) {
+      return keyword == null ||
+          keyword.isEmpty ||
+          ad.title.toLowerCase().contains(keyword.toLowerCase());
+    }).toList();
+    return PagedResult(
+      items: results,
+      page: page,
+      pageSize: pageSize,
+      totalCount: results.length,
+      totalPages: results.isEmpty ? 0 : 1,
+    );
+  }
+
+  @override
+  Future<ClassifiedAd> getAd(String id) async {
+    final ad = publicAds.where((item) => item.id == id).firstOrNull;
+    if (ad != null && ad.isActive) return ad;
+    throw StateError('Ad not found');
+  }
+
+  @override
+  Future<ClassifiedAd> updateAd(String id, AdWriteRequest request) async {
+    lastUpdatedAdId = id;
+    lastAdUpdateRequest = request;
+    final current =
+        ownAds.where((item) => item.id == id).firstOrNull ??
+        publicAds.where((item) => item.id == id).firstOrNull;
+    if (current == null) throw StateError('Ad not found');
+    final updated = ClassifiedAd(
+      id: current.id,
+      title: request.title,
+      description: request.description,
+      categoryId: request.adCategoryId,
+      categoryName: current.categoryName,
+      cityId: request.cityId,
+      cityName: current.cityName,
+      cityState: current.cityState,
+      price: request.price,
+      userId: current.userId,
+      userName: current.userName,
+      isActive: request.isActive ?? current.isActive,
+      createdAt: current.createdAt,
+      updatedAt: DateTime.now().toUtc(),
+      area: request.area,
+      imageUrls: request.imageUrls,
+      contactPersonName: request.contactPersonName,
+      contactMobileNumber: request.contactMobileNumber,
+      allowPhoneCall: request.allowPhoneCall,
+      allowWhatsApp: request.allowWhatsApp,
+    );
+    final ownIndex = ownAds.indexWhere((item) => item.id == id);
+    if (ownIndex >= 0) ownAds[ownIndex] = updated;
+    final publicIndex = publicAds.indexWhere((item) => item.id == id);
+    if (publicIndex >= 0) publicAds[publicIndex] = updated;
+    return updated;
+  }
+
+  @override
+  Future<void> deactivateAd(String id) async {
+    lastDeactivatedAdId = id;
+    final current =
+        ownAds.where((item) => item.id == id).firstOrNull ??
+        publicAds.where((item) => item.id == id).firstOrNull;
+    if (current == null) throw StateError('Ad not found');
+    final updated = current.copyWith(isActive: false);
+    final ownIndex = ownAds.indexWhere((item) => item.id == id);
+    if (ownIndex >= 0) ownAds[ownIndex] = updated;
+    final publicIndex = publicAds.indexWhere((item) => item.id == id);
+    if (publicIndex >= 0) publicAds[publicIndex] = updated;
+  }
+
   @override
   Future<PagedResult<ClassifiedAd>> getMyAds({
     int page = 1,
     int pageSize = 20,
   }) async => PagedResult(
-    items: const [],
+    items: ownAds,
     page: page,
     pageSize: pageSize,
-    totalCount: 0,
-    totalPages: 0,
+    totalCount: ownAds.length,
+    totalPages: ownAds.isEmpty ? 0 : 1,
   );
   @override
   Future<WorkerProfile?> getMyWorkerProfile() async => null;

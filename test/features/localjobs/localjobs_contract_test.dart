@@ -27,12 +27,20 @@ void main() {
         'startDate': null,
         'status': 'Active',
         'area': 'Koregaon Park',
+        'contactPersonName': 'Asha',
+        'contactMobileNumber': '+919876543210',
+        'allowPhoneCall': true,
+        'allowWhatsApp': false,
       });
       expect(job.location, 'Koregaon Park, Pune, Maharashtra');
       expect(job.salary, isNull);
       expect(job.startDate, isNull);
       expect(job.paymentPeriod, 'Daily');
       expect(job.userId, 'employer-id');
+      expect(job.contactPersonName, 'Asha');
+      expect(job.contactMobileNumber, '+919876543210');
+      expect(job.allowPhoneCall, isTrue);
+      expect(job.allowWhatsApp, isFalse);
     },
   );
 
@@ -81,10 +89,18 @@ void main() {
       'updatedAt': '2026-10-01T00:00:00Z',
       'area': 'Camp',
       'imageUrls': ['https://example.test/ad.jpg'],
+      'contactPersonName': 'Asha',
+      'contactMobileNumber': '9876543210',
+      'allowPhoneCall': false,
+      'allowWhatsApp': true,
     });
     expect(ad.categoryName, 'Services');
     expect(ad.price, 500);
     expect(ad.imageUrls, ['https://example.test/ad.jpg']);
+    expect(ad.contactPersonName, 'Asha');
+    expect(ad.contactMobileNumber, '9876543210');
+    expect(ad.allowPhoneCall, isFalse);
+    expect(ad.allowWhatsApp, isTrue);
   });
 
   test('write request JSON uses backend field names', () {
@@ -99,10 +115,18 @@ void main() {
       salary: 300,
       area: 'Camp',
       isActive: true,
+      contactPersonName: 'Asha',
+      contactMobileNumber: '+919876543210',
+      allowPhoneCall: true,
+      allowWhatsApp: false,
     );
     expect(job.toJson(), containsPair('categoryId', 3));
     expect(job.toJson(), containsPair('paymentPeriod', 'Hourly'));
     expect(job.toJson(), containsPair('isActive', true));
+    expect(job.toJson(), containsPair('contactPersonName', 'Asha'));
+    expect(job.toJson(), containsPair('contactMobileNumber', '+919876543210'));
+    expect(job.toJson(), containsPair('allowPhoneCall', true));
+    expect(job.toJson(), containsPair('allowWhatsApp', false));
     final worker = WorkerProfileWriteRequest(
       categoryId: 1,
       cityId: 1,
@@ -122,9 +146,17 @@ void main() {
       adCategoryId: 3,
       cityId: 1,
       imageUrls: const ['https://example.test/ad.jpg'],
+      contactPersonName: 'Asha',
+      contactMobileNumber: '9876543210',
+      allowPhoneCall: false,
+      allowWhatsApp: true,
     );
     expect(ad.toJson(), containsPair('adCategoryId', 3));
     expect(ad.toJson(), contains('imageUrls'));
+    expect(ad.toJson(), containsPair('contactPersonName', 'Asha'));
+    expect(ad.toJson(), containsPair('contactMobileNumber', '9876543210'));
+    expect(ad.toJson(), containsPair('allowPhoneCall', false));
+    expect(ad.toJson(), containsPair('allowWhatsApp', true));
     expect(
       const ContactWriteRequest(
         workerUserId: 'worker-id',

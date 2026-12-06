@@ -39,12 +39,10 @@ void main() {
   }
 
   Future<void> openMyJobs(WidgetTester tester) async {
-    await tester.dragUntilVisible(
-      find.text('View all'),
-      find.byType(ListView).first,
-      const Offset(0, -500),
-    );
-    await tester.tap(find.text('View all'));
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('My Posted Jobs'));
+    await tester.tap(find.text('My Posted Jobs'));
     await tester.pumpAndSettle();
   }
 
@@ -62,13 +60,7 @@ void main() {
     ]);
     await startApp(tester, repository);
     await login(tester, 'employer@example.test');
-    await tester.dragUntilVisible(
-      find.text('Your posted jobs'),
-      find.byType(ListView).first,
-      const Offset(0, -500),
-    );
-    expect(find.text('Active'), findsOneWidget);
-    expect(find.text('Inactive'), findsOneWidget);
+    expect(find.text('Your posted jobs'), findsNothing);
     await openMyJobs(tester);
 
     expect(find.text('Family Driver Needed'), findsOneWidget);
@@ -82,7 +74,7 @@ void main() {
   });
 
   testWidgets(
-    'inactive employer home job opens details without public lookup',
+    'inactive employer job opens details from My Jobs without public lookup',
     (tester) async {
       final repository = FakeLocalJobsRepository();
       repository.job = _withStatus(
@@ -93,11 +85,7 @@ void main() {
       repository.ownJobs.add(repository.job);
       await startApp(tester, repository);
       await login(tester, 'employer@example.test');
-      await tester.dragUntilVisible(
-        find.text('Your posted jobs'),
-        find.byType(ListView).first,
-        const Offset(0, -500),
-      );
+      await openMyJobs(tester);
       await tester.tap(find.text('Inactive Driver Job'));
       await tester.pumpAndSettle();
 
@@ -234,4 +222,8 @@ JobPost _withStatus(
   startDate: startDate ?? job.startDate,
   status: isActive ? 'Active' : 'Inactive',
   area: job.area,
+  contactPersonName: job.contactPersonName,
+  contactMobileNumber: job.contactMobileNumber,
+  allowPhoneCall: job.allowPhoneCall,
+  allowWhatsApp: job.allowWhatsApp,
 );

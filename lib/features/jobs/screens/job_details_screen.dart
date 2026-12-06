@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../contacts/listing_contact_actions.dart';
 import '../../employer/widgets/job_management_controls.dart';
 import '../../jobs/widgets/job_status_badge.dart';
 import '../../localjobs/models/localjobs_models.dart';
@@ -21,9 +22,14 @@ class _JobDetailsScreenState extends ConsumerState<JobDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final initialJobHasContact =
+        widget.initialJob?.contactMobileNumber?.isNotEmpty == true;
+    final canUseInitialJob =
+        widget.initialJob != null &&
+        (!widget.initialJob!.isActive || initialJobHasContact);
     final AsyncValue<JobPost> job = _updatedJob != null
         ? AsyncData(_updatedJob!)
-        : widget.initialJob != null
+        : canUseInitialJob
         ? AsyncData(widget.initialJob!)
         : ref.watch(jobDetailsApiProvider(widget.jobId));
     return Scaffold(
@@ -66,7 +72,14 @@ class _JobDetailsScreenState extends ConsumerState<JobDetailsScreen> {
                   'Posted by ${item.userName}',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 16),
+                ListingContactActions(
+                  contactPersonName: item.contactPersonName,
+                  contactMobileNumber: item.contactMobileNumber,
+                  allowPhoneCall: item.allowPhoneCall,
+                  allowWhatsApp: item.allowWhatsApp,
+                ),
+                const SizedBox(height: 16),
                 Row(
                   children: [
                     const Icon(Icons.location_on_outlined, size: 18),

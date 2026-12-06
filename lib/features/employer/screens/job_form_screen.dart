@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_exceptions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../contacts/contact_details_section.dart';
 import '../../localjobs/data/localjobs_repository.dart';
 import '../../localjobs/models/localjobs_models.dart';
 import '../../localjobs/models/localjobs_requests.dart';
@@ -22,7 +23,9 @@ class _JobFormScreenState extends ConsumerState<JobFormScreen> {
   final _title = TextEditingController(),
       _description = TextEditingController(),
       _area = TextEditingController(),
-      _salary = TextEditingController();
+      _salary = TextEditingController(),
+      _contactPersonName = TextEditingController(),
+      _contactMobileNumber = TextEditingController();
   String _workType = 'Full-time';
   String _experience = 'Any';
   int? _categoryId, _cityId;
@@ -30,6 +33,7 @@ class _JobFormScreenState extends ConsumerState<JobFormScreen> {
   DateTime? _startDate;
   bool _loading = false, _saving = false, _initialized = false;
   bool _isActive = true;
+  bool _allowPhoneCall = false, _allowWhatsApp = false;
   @override
   void initState() {
     super.initState();
@@ -37,6 +41,10 @@ class _JobFormScreenState extends ConsumerState<JobFormScreen> {
       final job = widget.initialJob!;
       _title.text = job.title;
       _description.text = job.description;
+      _contactPersonName.text = job.contactPersonName;
+      _contactMobileNumber.text = job.contactMobileNumber ?? '';
+      _allowPhoneCall = job.allowPhoneCall;
+      _allowWhatsApp = job.allowWhatsApp;
       _area.text = job.area ?? '';
       _salary.text = job.salary?.toString() ?? '';
       _workType = job.workType.isEmpty ? 'Full-time' : job.workType;
@@ -60,6 +68,8 @@ class _JobFormScreenState extends ConsumerState<JobFormScreen> {
     _description.dispose();
     _area.dispose();
     _salary.dispose();
+    _contactPersonName.dispose();
+    _contactMobileNumber.dispose();
     super.dispose();
   }
 
@@ -71,6 +81,10 @@ class _JobFormScreenState extends ConsumerState<JobFormScreen> {
           .getJob(widget.jobId!);
       _title.text = job.title;
       _description.text = job.description;
+      _contactPersonName.text = job.contactPersonName;
+      _contactMobileNumber.text = job.contactMobileNumber ?? '';
+      _allowPhoneCall = job.allowPhoneCall;
+      _allowWhatsApp = job.allowWhatsApp;
       _area.text = job.area ?? '';
       _salary.text = job.salary?.toString() ?? '';
       _workType = job.workType.isEmpty ? 'Full-time' : job.workType;
@@ -316,6 +330,16 @@ class _JobFormScreenState extends ConsumerState<JobFormScreen> {
                             child: const Text('Clear date'),
                           ),
                         ),
+                      ContactDetailsSection(
+                        nameController: _contactPersonName,
+                        mobileController: _contactMobileNumber,
+                        allowPhoneCall: _allowPhoneCall,
+                        allowWhatsApp: _allowWhatsApp,
+                        onPhoneCallChanged: (value) =>
+                            setState(() => _allowPhoneCall = value),
+                        onWhatsAppChanged: (value) =>
+                            setState(() => _allowWhatsApp = value),
+                      ),
                       const SizedBox(height: 20),
                       FilledButton(
                         onPressed:
@@ -380,6 +404,10 @@ class _JobFormScreenState extends ConsumerState<JobFormScreen> {
               ),
         area: _area.text,
         isActive: widget.jobId == null ? null : _isActive,
+        contactPersonName: _contactPersonName.text,
+        contactMobileNumber: _contactMobileNumber.text,
+        allowPhoneCall: _allowPhoneCall,
+        allowWhatsApp: _allowWhatsApp,
       );
       final repo = ref.read(localJobsRepositoryProvider);
       final JobPost savedJob;

@@ -24,8 +24,6 @@ class LocalHomeScreen extends ConsumerWidget {
     final employer = auth is Authenticated && auth.user.role == 'Employer';
     final categories = ref.watch(categoriesProvider);
     final jobs = ref.watch(localJobsFeedProvider);
-    final mine = employer ? ref.watch(myJobsApiProvider) : null;
-    final myJobItems = mine?.asData?.value.items ?? const <JobPost>[];
     final people = ref.watch(homeWorkerPreviewProvider(employer));
 
     return Scaffold(
@@ -46,7 +44,6 @@ class LocalHomeScreen extends ConsumerWidget {
           child: RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(localJobsFeedProvider);
-              if (employer) ref.invalidate(myJobsApiProvider);
             },
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -150,33 +147,6 @@ class LocalHomeScreen extends ConsumerWidget {
                         'WhatsApp',
                       ),
                     ),
-                  _sectionHeading(
-                    context,
-                    'Your posted jobs',
-                    actionLabel: 'View all',
-                    onAction: () => context.pushNamed(RouteNames.myJobs),
-                  ),
-                  const SizedBox(height: AppSpacing.x3),
-                  if (mine?.isLoading == true)
-                    const Padding(
-                      padding: EdgeInsets.all(20),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                  if (mine?.hasError == true)
-                    TextButton(
-                      onPressed: () => ref.invalidate(myJobsApiProvider),
-                      child: const Text('Could not load your jobs. Retry'),
-                    ),
-                  if (mine?.asData != null && myJobItems.isEmpty)
-                    _emptyState(
-                      context,
-                      Icons.work_outline,
-                      'Your job posts will show here',
-                      'Post a local work requirement to get started.',
-                    ),
-                  for (final job in myJobItems.take(3))
-                    _jobTile(context, job, showStatus: true),
-                  const SizedBox(height: AppSpacing.x6),
                 ] else ...[
                   _sectionHeading(
                     context,

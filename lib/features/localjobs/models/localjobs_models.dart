@@ -85,6 +85,9 @@ class JobPost extends Equatable {
   final DateTime createdAt, updatedAt;
   final DateTime? startDate;
   final String? area;
+  final String contactPersonName;
+  final String? contactMobileNumber;
+  final bool allowPhoneCall, allowWhatsApp;
   const JobPost({
     required this.id,
     required this.title,
@@ -106,6 +109,10 @@ class JobPost extends Equatable {
     required this.startDate,
     required this.status,
     this.area,
+    this.contactPersonName = '',
+    this.contactMobileNumber,
+    this.allowPhoneCall = false,
+    this.allowWhatsApp = false,
   });
   factory JobPost.fromJson(Map<String, dynamic> json) => JobPost(
     id: _stringValue(json['id']),
@@ -128,6 +135,10 @@ class JobPost extends Equatable {
     startDate: _nullableDate(json['startDate']),
     status: _stringValue(json['status'], 'Active'),
     area: json['area'] as String?,
+    contactPersonName: _stringValue(json['contactPersonName']),
+    contactMobileNumber: json['contactMobileNumber'] as String?,
+    allowPhoneCall: json['allowPhoneCall'] as bool? ?? false,
+    allowWhatsApp: json['allowWhatsApp'] as bool? ?? false,
   );
   String get location => [
     if (area?.isNotEmpty ?? false) area!,
@@ -152,6 +163,10 @@ class JobPost extends Equatable {
     'categoryId': categoryId,
     'cityId': cityId,
     'area': area,
+    'contactPersonName': contactPersonName,
+    'contactMobileNumber': contactMobileNumber,
+    'allowPhoneCall': allowPhoneCall,
+    'allowWhatsApp': allowWhatsApp,
     'workType': workType,
     'experienceRequirement': experienceRequirement,
     'paymentPeriod': paymentPeriod,
@@ -180,6 +195,10 @@ class JobPost extends Equatable {
     startDate,
     status,
     area,
+    contactPersonName,
+    contactMobileNumber,
+    allowPhoneCall,
+    allowWhatsApp,
   ];
 }
 
@@ -301,6 +320,9 @@ class ClassifiedAd extends Equatable {
   final DateTime createdAt, updatedAt;
   final String? area;
   final List<String> imageUrls;
+  final String contactPersonName;
+  final String? contactMobileNumber;
+  final bool allowPhoneCall, allowWhatsApp;
   const ClassifiedAd({
     required this.id,
     required this.title,
@@ -318,6 +340,10 @@ class ClassifiedAd extends Equatable {
     required this.updatedAt,
     this.area,
     this.imageUrls = const [],
+    this.contactPersonName = '',
+    this.contactMobileNumber,
+    this.allowPhoneCall = false,
+    this.allowWhatsApp = false,
   });
   factory ClassifiedAd.fromJson(Map<String, dynamic> json) => ClassifiedAd(
     id: _stringValue(json['id']),
@@ -338,6 +364,32 @@ class ClassifiedAd extends Equatable {
     imageUrls: (json['imageUrls'] as List? ?? const [])
         .whereType<String>()
         .toList(),
+    contactPersonName: _stringValue(json['contactPersonName']),
+    contactMobileNumber: json['contactMobileNumber'] as String?,
+    allowPhoneCall: json['allowPhoneCall'] as bool? ?? false,
+    allowWhatsApp: json['allowWhatsApp'] as bool? ?? false,
+  );
+  ClassifiedAd copyWith({bool? isActive, DateTime? updatedAt}) => ClassifiedAd(
+    id: id,
+    title: title,
+    description: description,
+    categoryId: categoryId,
+    categoryName: categoryName,
+    cityId: cityId,
+    cityName: cityName,
+    cityState: cityState,
+    price: price,
+    userId: userId,
+    userName: userName,
+    isActive: isActive ?? this.isActive,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    area: area,
+    imageUrls: imageUrls,
+    contactPersonName: contactPersonName,
+    contactMobileNumber: contactMobileNumber,
+    allowPhoneCall: allowPhoneCall,
+    allowWhatsApp: allowWhatsApp,
   );
   String get location => [
     if (area?.isNotEmpty ?? false) area!,
@@ -367,6 +419,10 @@ class ClassifiedAd extends Equatable {
     updatedAt,
     area,
     imageUrls,
+    contactPersonName,
+    contactMobileNumber,
+    allowPhoneCall,
+    allowWhatsApp,
   ];
 }
 

@@ -1,3 +1,5 @@
+import 'localjobs_models.dart';
+
 class JobWriteRequest {
   final String title,
       description,
@@ -9,6 +11,8 @@ class JobWriteRequest {
   final DateTime? startDate;
   final String? area;
   final bool? isActive;
+  final String contactPersonName, contactMobileNumber;
+  final bool allowPhoneCall, allowWhatsApp;
   const JobWriteRequest({
     required this.title,
     required this.description,
@@ -21,6 +25,10 @@ class JobWriteRequest {
     this.startDate,
     this.area,
     this.isActive,
+    this.contactPersonName = '',
+    this.contactMobileNumber = '',
+    this.allowPhoneCall = false,
+    this.allowWhatsApp = false,
   });
   Map<String, dynamic> toJson() => {
     'title': title.trim(),
@@ -33,6 +41,10 @@ class JobWriteRequest {
     'paymentPeriod': paymentPeriod,
     'startDate': startDate?.toUtc().toIso8601String(),
     'area': area?.trim(),
+    'contactPersonName': contactPersonName.trim(),
+    'contactMobileNumber': contactMobileNumber.trim(),
+    'allowPhoneCall': allowPhoneCall,
+    'allowWhatsApp': allowWhatsApp,
     if (isActive != null) 'isActive': isActive,
   };
 }
@@ -83,6 +95,8 @@ class AdWriteRequest {
   final String? area;
   final List<String> imageUrls;
   final bool? isActive;
+  final String contactPersonName, contactMobileNumber;
+  final bool allowPhoneCall, allowWhatsApp;
   const AdWriteRequest({
     required this.title,
     required this.description,
@@ -92,7 +106,26 @@ class AdWriteRequest {
     this.area,
     this.imageUrls = const [],
     this.isActive,
+    this.contactPersonName = '',
+    this.contactMobileNumber = '',
+    this.allowPhoneCall = false,
+    this.allowWhatsApp = false,
   });
+  factory AdWriteRequest.fromAd(ClassifiedAd ad, {required bool isActive}) =>
+      AdWriteRequest(
+        title: ad.title,
+        description: ad.description,
+        adCategoryId: ad.categoryId,
+        cityId: ad.cityId,
+        price: ad.price,
+        area: ad.area,
+        imageUrls: ad.imageUrls,
+        isActive: isActive,
+        contactPersonName: ad.contactPersonName,
+        contactMobileNumber: ad.contactMobileNumber ?? '',
+        allowPhoneCall: ad.allowPhoneCall,
+        allowWhatsApp: ad.allowWhatsApp,
+      );
   Map<String, dynamic> toJson() => {
     'title': title.trim(),
     'description': description.trim(),
@@ -101,6 +134,10 @@ class AdWriteRequest {
     'price': price,
     'area': area?.trim(),
     'imageUrls': imageUrls,
+    'contactPersonName': contactPersonName.trim(),
+    'contactMobileNumber': contactMobileNumber.trim(),
+    'allowPhoneCall': allowPhoneCall,
+    'allowWhatsApp': allowWhatsApp,
     if (isActive != null) 'isActive': isActive,
   };
 }

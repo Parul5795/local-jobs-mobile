@@ -126,7 +126,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.localAds,
         name: RouteNames.localAds,
-        builder: (context, state) => const LocalAdsScreen(),
+        builder: (context, state) =>
+            LocalAdsScreen(initiallyShowMyAds: state.extra == true),
       ),
       GoRoute(
         path: RoutePaths.profile,
