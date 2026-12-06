@@ -109,8 +109,9 @@ class _ClassifiedDetailsScreenState
                 ),
                 const SizedBox(height: 16),
                 ListingContactActions(
+                  listingId: item.id,
+                  listingType: ContactListingType.ad,
                   contactPersonName: item.contactPersonName,
-                  contactMobileNumber: item.contactMobileNumber,
                   allowPhoneCall: item.allowPhoneCall,
                   allowWhatsApp: item.allowWhatsApp,
                 ),

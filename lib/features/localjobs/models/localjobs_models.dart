@@ -443,6 +443,17 @@ class ContactResult {
   );
 }
 
+class ListingContactActionResult {
+  final String? contactMobileNumber;
+
+  const ListingContactActionResult({required this.contactMobileNumber});
+
+  factory ListingContactActionResult.fromJson(Map<String, dynamic> json) =>
+      ListingContactActionResult(
+        contactMobileNumber: json['contactMobileNumber'] as String?,
+      );
+}
+
 String _relativeDate(DateTime date) {
   final difference = DateTime.now().toUtc().difference(date.toUtc());
   if (difference.inMinutes < 60) {

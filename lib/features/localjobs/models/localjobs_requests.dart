@@ -151,3 +151,11 @@ class ContactWriteRequest {
     'method': method,
   };
 }
+
+class ListingContactActionRequest {
+  final String method;
+
+  const ListingContactActionRequest({required this.method});
+
+  Map<String, dynamic> toJson() => {'method': method};
+}

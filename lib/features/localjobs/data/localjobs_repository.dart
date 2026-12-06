@@ -83,6 +83,10 @@ class LocalJobsRepository {
     pageSize: pageSize,
   );
   Future<ClassifiedAd> getAd(String id) => _service.getAd(id);
+  Future<ListingContactActionResult> contactJob(String id, String method) =>
+      _service.contactJob(id, method);
+  Future<ListingContactActionResult> contactAd(String id, String method) =>
+      _service.contactAd(id, method);
   Future<PagedResult<ClassifiedAd>> getMyAds({
     int page = 1,
     int pageSize = 20,

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:local_jobs_mobile/core/network/api_exceptions.dart';
 import 'package:local_jobs_mobile/features/localjobs/data/localjobs_api_service.dart';
 import 'package:local_jobs_mobile/features/localjobs/data/localjobs_repository.dart';
 import 'package:local_jobs_mobile/features/localjobs/models/localjobs_models.dart';
@@ -37,6 +38,9 @@ class FakeLocalJobsRepository extends LocalJobsRepository {
   JobWriteRequest? lastJobUpdateRequest;
   AdWriteRequest? lastAdUpdateRequest;
   String? lastUpdatedAdId, lastDeactivatedAdId;
+  String? lastContactJobId, lastContactAdId, lastContactMethod;
+  String contactActionPhone = '9876543210';
+  ApiException? contactActionError;
   final worker = WorkerProfile(
     userId: 'worker-1',
     name: 'Rajesh Kumar',
@@ -215,6 +219,25 @@ class FakeLocalJobsRepository extends LocalJobsRepository {
     final ad = publicAds.where((item) => item.id == id).firstOrNull;
     if (ad != null && ad.isActive) return ad;
     throw StateError('Ad not found');
+  }
+
+  @override
+  Future<ListingContactActionResult> contactJob(
+    String id,
+    String method,
+  ) async {
+    lastContactJobId = id;
+    lastContactMethod = method;
+    if (contactActionError case final error?) throw error;
+    return ListingContactActionResult(contactMobileNumber: contactActionPhone);
+  }
+
+  @override
+  Future<ListingContactActionResult> contactAd(String id, String method) async {
+    lastContactAdId = id;
+    lastContactMethod = method;
+    if (contactActionError case final error?) throw error;
+    return ListingContactActionResult(contactMobileNumber: contactActionPhone);
   }
 
   @override

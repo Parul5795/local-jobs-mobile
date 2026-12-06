@@ -74,8 +74,9 @@ class _JobDetailsScreenState extends ConsumerState<JobDetailsScreen> {
                 ),
                 const SizedBox(height: 16),
                 ListingContactActions(
+                  listingId: item.id,
+                  listingType: ContactListingType.job,
                   contactPersonName: item.contactPersonName,
-                  contactMobileNumber: item.contactMobileNumber,
                   allowPhoneCall: item.allowPhoneCall,
                   allowWhatsApp: item.allowWhatsApp,
                 ),

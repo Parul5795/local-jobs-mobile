@@ -135,6 +135,28 @@ class LocalJobsApiService {
 
   Future<ClassifiedAd> getAd(String id) async =>
       ClassifiedAd.fromJson(_map(await _get('/api/ads/$id')));
+  Future<ListingContactActionResult> contactJob(
+    String id,
+    String method,
+  ) async => ListingContactActionResult.fromJson(
+    _map(
+      await _post(
+        '/api/jobs/$id/contact-action',
+        ListingContactActionRequest(method: method).toJson(),
+      ),
+    ),
+  );
+  Future<ListingContactActionResult> contactAd(
+    String id,
+    String method,
+  ) async => ListingContactActionResult.fromJson(
+    _map(
+      await _post(
+        '/api/ads/$id/contact-action',
+        ListingContactActionRequest(method: method).toJson(),
+      ),
+    ),
+  );
   Future<PagedResult<ClassifiedAd>> getMyAds({
     int page = 1,
     int pageSize = 20,

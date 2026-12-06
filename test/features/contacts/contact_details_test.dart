@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:local_jobs_mobile/features/contacts/contact_details_section.dart';
 import 'package:local_jobs_mobile/features/contacts/listing_contact_actions.dart';
+import 'package:local_jobs_mobile/features/localjobs/data/localjobs_repository.dart';
+import 'package:local_jobs_mobile/core/network/api_exceptions.dart';
+import '../../helpers/fake_localjobs_repository.dart';
 
 void main() {
   testWidgets('contact details require name, valid mobile and a method', (
@@ -66,16 +70,21 @@ void main() {
     mobile.dispose();
   });
 
-  testWidgets(
-    'call and WhatsApp actions follow listing permissions and hide number',
-    (tester) async {
-      final opened = <Uri>[];
-      await tester.pumpWidget(
-        MaterialApp(
+  testWidgets('job Call uses contact-action number, not public DTO number', (
+    tester,
+  ) async {
+    final repository = FakeLocalJobsRepository()
+      ..contactActionPhone = '+919876543210';
+    final opened = <Uri>[];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [localJobsRepositoryProvider.overrideWithValue(repository)],
+        child: MaterialApp(
           home: Scaffold(
             body: ListingContactActions(
+              listingId: 'job-42',
+              listingType: ContactListingType.job,
               contactPersonName: 'Asha',
-              contactMobileNumber: '+919876543210',
               allowPhoneCall: true,
               allowWhatsApp: false,
               launch: (uri) async {
@@ -85,23 +94,35 @@ void main() {
             ),
           ),
         ),
-      );
+      ),
+    );
 
-      expect(find.text('Asha'), findsOneWidget);
-      expect(find.text('Call'), findsOneWidget);
-      expect(find.text('WhatsApp'), findsNothing);
-      expect(find.text('+919876543210'), findsNothing);
-      await tester.tap(find.text('Call'));
-      await tester.pumpAndSettle();
-      expect(opened.single.scheme, 'tel');
-      expect(opened.single.path, '+919876543210');
+    expect(find.text('Asha'), findsOneWidget);
+    expect(find.text('Call'), findsOneWidget);
+    expect(find.text('WhatsApp'), findsNothing);
+    await tester.tap(find.text('Call'));
+    await tester.pumpAndSettle();
+    expect(repository.lastContactJobId, 'job-42');
+    expect(repository.lastContactMethod, 'Call');
+    expect(opened.single.scheme, 'tel');
+    expect(opened.single.path, '+919876543210');
+    expect(find.text('+919876543210'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
-      await tester.pumpWidget(
-        MaterialApp(
+  testWidgets('ad WhatsApp uses ad contact-action number', (tester) async {
+    final repository = FakeLocalJobsRepository()
+      ..contactActionPhone = '9876543210';
+    final opened = <Uri>[];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [localJobsRepositoryProvider.overrideWithValue(repository)],
+        child: MaterialApp(
           home: Scaffold(
             body: ListingContactActions(
+              listingId: 'ad-17',
+              listingType: ContactListingType.ad,
               contactPersonName: 'Asha',
-              contactMobileNumber: '9876543210',
               allowPhoneCall: false,
               allowWhatsApp: true,
               launch: (uri) async {
@@ -111,14 +132,47 @@ void main() {
             ),
           ),
         ),
-      );
-      expect(find.text('Call'), findsNothing);
-      expect(find.text('WhatsApp'), findsOneWidget);
-      await tester.tap(find.text('WhatsApp'));
-      await tester.pumpAndSettle();
-      expect(opened.last.host, 'wa.me');
-      expect(opened.last.path, '/919876543210');
-      expect(tester.takeException(), isNull);
-    },
-  );
+      ),
+    );
+
+    await tester.tap(find.text('WhatsApp'));
+    await tester.pumpAndSettle();
+    expect(repository.lastContactAdId, 'ad-17');
+    expect(repository.lastContactMethod, 'WhatsApp');
+    expect(opened.single.host, 'wa.me');
+    expect(opened.single.path, '/919876543210');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('unavailable contact action shows a safe message', (
+    tester,
+  ) async {
+    final repository = FakeLocalJobsRepository()
+      ..contactActionError = ApiException('Raw server detail', 404);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [localJobsRepositoryProvider.overrideWithValue(repository)],
+        child: MaterialApp(
+          home: Scaffold(
+            body: ListingContactActions(
+              listingId: 'ad-17',
+              listingType: ContactListingType.ad,
+              contactPersonName: 'Asha',
+              allowPhoneCall: true,
+              allowWhatsApp: false,
+              launch: (uri) async => true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Call'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('This listing or its contact details are no longer available.'),
+      findsOneWidget,
+    );
+    expect(find.text('Raw server detail'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
