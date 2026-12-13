@@ -8,6 +8,8 @@ import '../../../shared/widgets/loading_overlay.dart';
 import '../models/auth_state.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_role_selector.dart';
+import '../widgets/google_account_type_dialog.dart';
+import '../widgets/google_sign_in_action_button.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -48,6 +50,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             _selectedRole,
           );
     }
+  }
+
+  Future<void> _googleSignIn(String idToken) async {
+    final requiresAccountType = await ref
+        .read(authStateProvider.notifier)
+        .googleSignIn(idToken);
+    if (!mounted || !requiresAccountType) return;
+
+    final accountType = await showGoogleAccountTypeDialog(context);
+    if (!mounted || accountType == null) return;
+    await ref
+        .read(authStateProvider.notifier)
+        .googleSignIn(idToken, accountType: accountType);
   }
 
   @override
@@ -150,6 +165,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
                   const SizedBox(height: 32),
                   AppButton(text: 'Sign Up', onPressed: _register),
+                  const SizedBox(height: 16),
+                  const Center(child: Text('or')),
+                  const SizedBox(height: 16),
+                  GoogleSignInActionButton(onIdToken: _googleSignIn),
                   const SizedBox(height: 16),
                   Wrap(
                     alignment: WrapAlignment.center,

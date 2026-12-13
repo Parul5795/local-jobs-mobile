@@ -51,12 +51,15 @@ class _CreateLocalAdScreenState extends ConsumerState<CreateLocalAdScreen> {
   Future<void> _loadExisting() async {
     setState(() => _loadingExisting = true);
     try {
-      final ad =
-          widget.initialAd ??
-          await ref.read(localJobsRepositoryProvider).getAd(widget.adId!);
-      final savedAd = ad.contactMobileNumber?.isNotEmpty == true
-          ? ad
-          : await ref.read(localJobsRepositoryProvider).getAd(widget.adId!);
+      final repository = ref.read(localJobsRepositoryProvider);
+      var savedAd = widget.initialAd;
+      if (savedAd?.contactMobileNumber?.trim().isNotEmpty != true) {
+        final myAds = await repository.getMyAds(pageSize: 100);
+        savedAd =
+            myAds.items.where((ad) => ad.id == widget.adId).firstOrNull ??
+            savedAd;
+      }
+      savedAd ??= await repository.getAd(widget.adId!);
       _title.text = savedAd.title;
       _description.text = savedAd.description;
       _contactPersonName.text = savedAd.contactPersonName;

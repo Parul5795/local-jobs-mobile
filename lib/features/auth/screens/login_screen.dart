@@ -10,6 +10,8 @@ import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/loading_overlay.dart';
 import '../models/auth_state.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/google_account_type_dialog.dart';
+import '../widgets/google_sign_in_action_button.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -37,6 +39,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           .read(authStateProvider.notifier)
           .login(_emailController.text.trim(), _passwordController.text);
     }
+  }
+
+  Future<void> _googleSignIn(String idToken) async {
+    final requiresAccountType = await ref
+        .read(authStateProvider.notifier)
+        .googleSignIn(idToken);
+    if (!mounted || !requiresAccountType) return;
+
+    final accountType = await showGoogleAccountTypeDialog(context);
+    if (!mounted || accountType == null) return;
+    await ref
+        .read(authStateProvider.notifier)
+        .googleSignIn(idToken, accountType: accountType);
   }
 
   @override
@@ -106,6 +121,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 24),
                     AppButton(text: 'Login', onPressed: _login),
+                    const SizedBox(height: 16),
+                    const Center(child: Text('or')),
+                    const SizedBox(height: 16),
+                    GoogleSignInActionButton(onIdToken: _googleSignIn),
                     const SizedBox(height: 24),
                     Wrap(
                       alignment: WrapAlignment.center,

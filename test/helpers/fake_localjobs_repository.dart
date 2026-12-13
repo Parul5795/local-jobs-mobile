@@ -41,6 +41,7 @@ class FakeLocalJobsRepository extends LocalJobsRepository {
   String? lastContactJobId, lastContactAdId, lastContactMethod;
   String contactActionPhone = '9876543210';
   ApiException? contactActionError;
+  int myAdsCallCount = 0;
   final worker = WorkerProfile(
     userId: 'worker-1',
     name: 'Rajesh Kumar',
@@ -295,13 +296,17 @@ class FakeLocalJobsRepository extends LocalJobsRepository {
   Future<PagedResult<ClassifiedAd>> getMyAds({
     int page = 1,
     int pageSize = 20,
-  }) async => PagedResult(
-    items: ownAds,
-    page: page,
-    pageSize: pageSize,
-    totalCount: ownAds.length,
-    totalPages: ownAds.isEmpty ? 0 : 1,
-  );
+  }) async {
+    myAdsCallCount++;
+    return PagedResult(
+      items: ownAds,
+      page: page,
+      pageSize: pageSize,
+      totalCount: ownAds.length,
+      totalPages: ownAds.isEmpty ? 0 : 1,
+    );
+  }
+
   @override
   Future<WorkerProfile?> getMyWorkerProfile() async => null;
 }

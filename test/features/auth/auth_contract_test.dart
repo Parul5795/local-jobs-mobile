@@ -6,6 +6,8 @@ import 'package:local_jobs_mobile/core/storage/secure_storage_service.dart';
 import 'package:local_jobs_mobile/features/auth/data/auth_api_service.dart';
 import 'package:local_jobs_mobile/features/auth/data/auth_repository.dart';
 import 'package:local_jobs_mobile/features/auth/models/auth_response.dart';
+import 'package:local_jobs_mobile/features/auth/models/google_auth_request.dart';
+import 'package:local_jobs_mobile/features/auth/models/google_auth_outcome.dart';
 import 'package:local_jobs_mobile/features/auth/models/login_request.dart';
 import 'package:local_jobs_mobile/features/auth/models/register_request.dart';
 import 'package:local_jobs_mobile/features/auth/models/user_model.dart';
@@ -38,6 +40,18 @@ void main() {
       'phoneNumber': '9876543210',
       'password': 'safe-password',
       'accountType': 'JobSeeker',
+    });
+  });
+
+  test('Google authentication request matches the backend contract', () {
+    const request = GoogleAuthRequest(
+      idToken: 'google-id-token',
+      accountType: 'Employer',
+    );
+
+    expect(request.toJson(), {
+      'idToken': 'google-id-token',
+      'accountType': 'Employer',
     });
   });
 
@@ -107,6 +121,49 @@ void main() {
     },
   );
 
+  test('Google authentication saves the backend LocalJobs session', () async {
+    final response = AuthResponse.fromJson({
+      'token': _tokenWithExpiry(),
+      'userId': 'google-employer-id',
+      'name': 'Google Employer',
+      'email': 'employer@example.test',
+      'accountType': 'Employer',
+    });
+    final storage = _MemorySecureStorage();
+    final repository = AuthRepositoryImpl(
+      _FakeAuthApiService(response),
+      storage,
+    );
+
+    final outcome = await repository.googleSignIn(
+      const GoogleAuthRequest(
+        idToken: 'identity-token',
+        accountType: 'JobSeeker',
+      ),
+    );
+
+    expect(outcome, isA<GoogleAuthSucceeded>());
+    expect((outcome as GoogleAuthSucceeded).user.role, 'Employer');
+    expect(await storage.getAccessToken(), response.token);
+    expect(storage.userJson, isNot(contains('identity-token')));
+  });
+
+  test(
+    'Google account type challenge does not create or persist a session',
+    () async {
+      final storage = _MemorySecureStorage();
+      final repository = AuthRepositoryImpl(_FakeAuthApiService(null), storage);
+
+      final outcome = await repository.googleSignIn(
+        const GoogleAuthRequest(idToken: 'identity-token'),
+      );
+
+      expect(outcome, isA<GoogleAccountTypeSelectionRequired>());
+      expect(storage.accessToken, isNull);
+      expect(storage.userJson, isNull);
+    },
+  );
+
   test('expired stored token clears the session', () async {
     final response = AuthResponse.fromJson({
       'token': _tokenWithExpiry(expired: true),
@@ -143,15 +200,19 @@ String _tokenWithExpiry({bool expired = false}) {
 }
 
 class _FakeAuthApiService implements AuthApiService {
-  final AuthResponse response;
+  final AuthResponse? response;
 
   const _FakeAuthApiService(this.response);
 
   @override
-  Future<AuthResponse> login(LoginRequest request) async => response;
+  Future<AuthResponse> login(LoginRequest request) async => response!;
 
   @override
-  Future<AuthResponse> register(RegisterRequest request) async => response;
+  Future<AuthResponse> register(RegisterRequest request) async => response!;
+
+  @override
+  Future<AuthResponse?> googleSignIn(GoogleAuthRequest request) async =>
+      response;
 
   @override
   Future<ApiResponse<void>> forgotPassword(String email) async =>

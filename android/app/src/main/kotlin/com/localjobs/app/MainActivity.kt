@@ -1,4 +1,4 @@
-package com.example.local_jobs_mobile
+package com.localjobs.app
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -4,6 +4,8 @@ import '../../../core/network/api_exceptions.dart';
 import '../../../core/services/logger_service.dart';
 import '../data/auth_repository.dart';
 import '../models/auth_state.dart';
+import '../models/google_auth_request.dart';
+import '../models/google_auth_outcome.dart';
 import '../models/login_request.dart';
 import '../models/register_request.dart';
 import '../models/user_model.dart';
@@ -81,6 +83,30 @@ class AuthNotifier extends Notifier<AuthState> {
         stackTrace: stackTrace,
       );
       state = AuthError(_userMessage(error));
+    }
+  }
+
+  Future<bool> googleSignIn(String idToken, {String? accountType}) async {
+    state = const AuthLoading();
+    try {
+      final outcome = await ref
+          .read(authRepositoryProvider)
+          .googleSignIn(
+            GoogleAuthRequest(idToken: idToken, accountType: accountType),
+          );
+      if (outcome is GoogleAccountTypeSelectionRequired) {
+        state = const Unauthenticated();
+        return true;
+      }
+      state = Authenticated((outcome as GoogleAuthSucceeded).user);
+      return false;
+    } catch (error, stackTrace) {
+      LoggerService.e(
+        'Google sign-in failed (${error.runtimeType})',
+        stackTrace: stackTrace,
+      );
+      state = AuthError(_userMessage(error));
+      return false;
     }
   }
 

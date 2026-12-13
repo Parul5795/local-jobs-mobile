@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exceptions.dart';
 import '../../../core/storage/secure_storage_service.dart';
 import '../models/auth_response.dart';
+import '../models/google_auth_request.dart';
+import '../models/google_auth_outcome.dart';
 import '../models/login_request.dart';
 import '../models/register_request.dart';
 import '../models/user_model.dart';
@@ -20,6 +22,7 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 abstract class AuthRepository {
   Future<UserModel> login(LoginRequest request);
   Future<UserModel> register(RegisterRequest request);
+  Future<GoogleAuthOutcome> googleSignIn(GoogleAuthRequest request);
   Future<void> forgotPassword(String email);
   Future<UserModel?> restoreSession();
   Future<void> updateCachedUser(UserModel user);
@@ -43,6 +46,15 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<UserModel> register(RegisterRequest request) async {
     final response = await _apiService.register(request);
     return _saveSession(response);
+  }
+
+  @override
+  Future<GoogleAuthOutcome> googleSignIn(GoogleAuthRequest request) async {
+    final response = await _apiService.googleSignIn(request);
+    if (response == null) {
+      return const GoogleAccountTypeSelectionRequired();
+    }
+    return GoogleAuthSucceeded(await _saveSession(response));
   }
 
   Future<UserModel> _saveSession(AuthResponse response) async {

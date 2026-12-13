@@ -5,6 +5,7 @@ import 'package:local_jobs_mobile/app/app.dart';
 import 'package:local_jobs_mobile/features/auth/data/auth_repository.dart';
 import 'package:local_jobs_mobile/features/localjobs/data/localjobs_repository.dart';
 import 'package:local_jobs_mobile/features/localjobs/models/localjobs_models.dart';
+import 'package:local_jobs_mobile/features/local_ads/screens/create_local_ad_screen.dart';
 import '../../helpers/fake_auth_repository.dart';
 import '../../helpers/fake_localjobs_repository.dart';
 
@@ -109,6 +110,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('editing uses owner ad data when public detail hides phone', (
+    tester,
+  ) async {
+    final repository = FakeLocalJobsRepository()
+      ..ownAds.add(_ad(id: 'private-ad', ownerId: 'test-'));
+    final redactedAd = _ad(
+      id: 'private-ad',
+      ownerId: 'test-',
+      contactMobileNumber: null,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [localJobsRepositoryProvider.overrideWithValue(repository)],
+        child: MaterialApp(
+          home: CreateLocalAdScreen(adId: 'private-ad', initialAd: redactedAd),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(repository.myAdsCallCount, 1);
+    expect(repository.ownAds.single.contactMobileNumber, '9876543210');
+    await tester.dragUntilVisible(
+      find.text('Contact details'),
+      find.byType(ListView).first,
+      const Offset(0, -500),
+    );
+    final mobileField = tester.widget<TextFormField>(
+      find.byType(TextFormField).last,
+    );
+    expect(mobileField.controller?.text, '9876543210');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('owner can deactivate and reactivate from ad details', (
     tester,
   ) async {
@@ -179,6 +215,7 @@ ClassifiedAd _ad({
   String title = 'Local plumber',
   required String ownerId,
   bool isActive = true,
+  String? contactMobileNumber = '9876543210',
 }) => ClassifiedAd(
   id: id,
   title: title,
@@ -197,7 +234,7 @@ ClassifiedAd _ad({
   area: 'Camp',
   imageUrls: const [],
   contactPersonName: 'Asha',
-  contactMobileNumber: '9876543210',
+  contactMobileNumber: contactMobileNumber,
   allowPhoneCall: true,
   allowWhatsApp: true,
 );

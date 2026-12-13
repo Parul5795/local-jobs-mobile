@@ -45,7 +45,8 @@ class ApiClient {
         onRequest: (options, handler) async {
           final isAuthRequest =
               options.path.endsWith(ApiConstants.login) ||
-              options.path.endsWith(ApiConstants.register);
+              options.path.endsWith(ApiConstants.register) ||
+              options.path.endsWith(ApiConstants.googleAuth);
 
           if (!isAuthRequest) {
             final token = await _secureStorage.getAccessToken();
